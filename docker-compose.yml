@@ -1,0 +1,9 @@
+# Cible de test du PFE — OWASP Juice Shop en local, uniquement.
+# Démarrer : docker compose up -d juice-shop
+services:
+  juice-shop:
+    image: bkimminich/juice-shop:latest
+    container_name: projet-b-juice-shop
+    ports:
+      - "3000:3000"
+    restart: unless-stopped

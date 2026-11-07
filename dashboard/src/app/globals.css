@@ -1,0 +1,104 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #faf7f2;
+  --color-surface: #ffffff;
+  --color-sand: #efebe4;
+  --color-line: #e4e0d8;
+  --color-line-strong: #1c1b1a;
+  --color-ink: #1c1b1a;
+  --color-muted: #57544f;
+  --color-faint: #8a867e;
+  --color-accent: #e4572e;
+  --color-accent-deep: #c7431f;
+  --color-olive: #2e5e1e;
+  --color-amber: #b26a00;
+  --color-danger: #b3261e;
+
+  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-sans: var(--font-manrope), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), Consolas, monospace;
+
+  --radius-sm: 6px;
+
+  --shadow-none: none;
+}
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 15px;
+  line-height: 1.55;
+}
+
+::selection {
+  background: var(--color-accent);
+  color: var(--color-paper);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Tampon de verdict — l'élément signature */
+.stamp {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 3px;
+  transform: rotate(-1deg);
+  white-space: nowrap;
+}
+.stamp-confirme {
+  color: var(--color-olive);
+}
+.stamp-incertain {
+  color: var(--color-amber);
+}
+.stamp-faux_positif {
+  color: var(--color-faint);
+}
+
+/* Preuve en mono, comme un dossier technique */
+.evidence {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1.6;
+  background: var(--color-ink);
+  color: #f3efe7;
+  border-radius: var(--radius-sm);
+  padding: 14px 16px;
+  overflow-x: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.evidence .hl {
+  color: #ffb59d;
+}
+
+/* Impression (export rapport via navigateur) */
+@media print {
+  aside,
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #ffffff;
+    font-size: 11px;
+  }
+  main {
+    padding: 0 !important;
+  }
+}

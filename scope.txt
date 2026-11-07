@@ -1,0 +1,7 @@
+# Veille / diagnostic — cibles autorisées uniquement (voir contrainte légale).
+# Un hôte par ligne. Les lignes commençant par # sont ignorées.
+# `*.exemple.com` autorise tous les sous-domaines de exemple.com.
+localhost
+127.0.0.1
+host.docker.internal
+juice-shop
