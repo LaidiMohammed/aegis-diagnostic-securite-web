@@ -104,7 +104,7 @@ def build_markdown(scan: Scan, findings: list[Finding]) -> str:
 
 
 def _esc(value: str | None) -> str:
-    return html.escape(value or "")
+    return html.escape((value or "").replace("→", "->").replace("≥", ">=").replace("—", "-"))
 
 
 def build_html(scan: Scan, findings: list[Finding]) -> str:
@@ -164,7 +164,7 @@ def build_html(scan: Scan, findings: list[Finding]) -> str:
     <div class="rating-letter">{summary.get('rating', '—')}</div>
     <div>
       <p class="rating-score">{summary.get('security_score', '—')}<span class="rating-of">/100</span></p>
-      <p class="rating-cap">Note de sécurité — findings confirmés (A ≥ 90 · B ≥ 75 · C ≥ 60 · D ≥ 40 · sinon F)</p>
+      <p class="rating-cap">Note de sécurité — findings confirmés (A: 90+ | B: 75+ | C: 60+ | D: 40+ | sinon F)</p>
     </div>
   </div>
   <table>
