@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { demoFindings, demoScan, demoStats, type DemoFinding } from "@/lib/demo-data";
-import { getLiveReport, type LiveReport } from "@/lib/live";
+import { getLiveReport, downloadServerPdf, shareReportLink, backendHtmlUrl, type LiveReport } from "@/lib/live";
 import SeverityChip from "@/components/SeverityChip";
 import Stamp from "@/components/Stamp";
 
@@ -117,6 +117,20 @@ function download(name: string, content: string, mime: string) {
 export default function RapportPage() {
   const [view, setView] = useState<LiveView>(fromDemo());
   const [source, setSource] = useState<"loading" | "live" | "demo">("loading");
+  const [shareState, setShareState] = useState<"idle" | "shared" | "copied" | "failed">("idle");
+  const [pdfState, setPdfState] = useState<"idle" | "busy" | "failed">("idle");
+
+  async function onPdf() {
+    setPdfState("busy");
+    const ok = await downloadServerPdf(view.scanId);
+    setPdfState(ok ? "idle" : "failed");
+  }
+
+  async function onShare() {
+    const result = await shareReportLink(view.scanId);
+    setShareState(result);
+    window.setTimeout(() => setShareState("idle"), 2500);
+  }
 
   useEffect(() => {
     let alive = true;
@@ -230,6 +244,43 @@ export default function RapportPage() {
         Tampons : <Stamp verdict="confirme" /> = preuve vérifiable · <Stamp verdict="incertain" /> = triage manuel requis ·{" "}
         <Stamp verdict="faux_positif" /> = écarté par la couche IA.
       </p>
+
+      {/* Aperçu PDF live + téléchargement / partage */}
+      {source === "live" && (
+        <div className="no-print mt-6 border border-line rounded-sm bg-surface p-5">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">PDF — scan #{view.scanId}</p>
+              <p className="mt-1 text-[12px] text-muted">
+                Généré par le backend (xhtml2pdf) — état complet du scan + tous les findings + métadonnées d&apos;autorisation.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                onClick={onPdf}
+                disabled={pdfState === "busy"}
+                className={`bg-[#e4572e] text-[#12100e] font-bold text-[12px] rounded-sm px-4 py-3 hover:bg-accent-deep transition-colors min-h-11 ${pdfState === "busy" ? "opacity-50" : ""}`}
+              >
+                {pdfState === "busy" ? "Génération…" : "Télécharger PDF"}
+              </button>
+              <button
+                onClick={onShare}
+                className="border border-line-strong text-ink font-bold text-[12px] rounded-sm px-4 py-3 hover:bg-sand transition-colors min-h-11"
+              >
+                {shareState === "copied" ? "Lien copié ✓" : shareState === "shared" ? "Partagé ✓" : shareState === "failed" ? "Échec partage" : "Partager"}
+              </button>
+            </div>
+          </div>
+          {pdfState === "failed" && (
+            <p className="mt-2 font-mono text-[10px] text-danger">Échec — backend injoignable ou xhtml2pdf indisponible (voir serveur).</p>
+          )}
+          <iframe
+            title={`Aperçu du rapport scan #${view.scanId}`}
+            src={backendHtmlUrl(view.scanId)}
+            className="mt-4 h-[520px] w-full rounded-sm border border-line bg-white"
+          />
+        </div>
+      )}
     </div>
   );
 }

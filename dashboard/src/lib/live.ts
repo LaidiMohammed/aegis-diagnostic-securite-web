@@ -131,6 +131,57 @@ export interface CveItem {
   template_available: boolean;
 }
 
+export function backendPdfUrl(scanId: number): string {
+  return `${API}/api/scan/${scanId}/report?format=pdf`;
+}
+
+export function backendHtmlUrl(scanId: number): string {
+  return `${API}/api/scan/${scanId}/report?format=html`;
+}
+
+/** Télécharge le PDF serveur via fetch+blob (déclenche l'enregistrement navigateur). */
+export async function downloadServerPdf(scanId: number): Promise<boolean> {
+  if (!API) return false;
+  try {
+    const resp = await fetch(backendPdfUrl(scanId), { cache: "no-store" });
+    if (!resp.ok) return false;
+    const blob = await resp.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `aegis-rapport-scan-${scanId}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Partage (Web Share API si dispo) ou copie du lien dans le presse-papier. */
+export async function shareReportLink(scanId: number): Promise<"shared" | "copied" | "failed"> {
+  const pageUrl = `${window.location.origin}/rapport`;
+  const payload = {
+    title: `AEGIS — Rapport scan #${scanId}`,
+    text: `Rapport de diagnostic AEGIS — scan #${scanId}`,
+    url: pageUrl,
+  };
+  try {
+    if (typeof navigator !== "undefined" && "share" in navigator) {
+      await navigator.share(payload);
+      return "shared";
+    }
+  } catch {
+    // utilisateur a annulé — on tente le presse-papier
+  }
+  try {
+    await navigator.clipboard.writeText(pageUrl);
+    return "copied";
+  } catch {
+    return "failed";
+  }
+}
+
 export async function getLiveCves(limit = 40): Promise<CveItem[] | null> {
   if (!API) return null;
   try {

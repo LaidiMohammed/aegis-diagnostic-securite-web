@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
+import { downloadServerPdf, shareReportLink } from "@/lib/live";
 
 const API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "";
 const DEFAULT_SCOPE = [
@@ -50,6 +52,13 @@ export default function NouveauScanPage() {
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
+  const [scanState, setScanState] = useState<{
+    id: number;
+    status: string;
+    summary?: { total: number; confirmed: number; uncertain: number; false_positive: number };
+  } | null>(null);
+  const [pdfState, setPdfState] = useState<"idle" | "busy" | "failed">("idle");
+  const [shareState, setShareState] = useState<"idle" | "shared" | "copied" | "failed">("idle");
 
   // Périmètre dynamique : backend si disponible, sinon défauts + ajouts locaux (démo)
   const [entries, setEntries] = useState<string[]>(DEFAULT_SCOPE);
@@ -77,6 +86,44 @@ export default function NouveauScanPage() {
       mounted = false;
     };
   }, []);
+
+  // Suivi du scan lancé : poll jusqu'à completed/partial/failed
+  useEffect(() => {
+    if (!scanState || scanState.status === "completed" || scanState.status === "partial" || scanState.status === "failed") {
+      return;
+    }
+    let alive = true;
+    const timer = setInterval(async () => {
+      try {
+        const r = await fetch(`${API}/api/scan/${scanState.id}`, { cache: "no-store" });
+        if (!r.ok || !alive) return;
+        const body = await r.json();
+        setScanState((cur) => (cur && cur.id === scanState.id
+          ? { id: cur.id, status: body.scan?.status ?? cur.status, summary: body.summary }
+          : cur));
+      } catch {
+        /* backend injoignable — on retentera */
+      }
+    }, 2000);
+    return () => {
+      alive = false;
+      clearInterval(timer);
+    };
+  }, [scanState?.id, scanState?.status]);
+
+  async function onPdf() {
+    if (!scanState) return;
+    setPdfState("busy");
+    const ok = await downloadServerPdf(scanState.id);
+    setPdfState(ok ? "idle" : "failed");
+  }
+
+  async function onShare() {
+    if (!scanState) return;
+    const result = await shareReportLink(scanState.id);
+    setShareState(result);
+    window.setTimeout(() => setShareState("idle"), 2500);
+  }
 
   const scope = useMemo(() => scopeCheck(target, entries), [target, entries]);
   const host = hostOf(target);
@@ -138,8 +185,12 @@ export default function NouveauScanPage() {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload),
         });
-        const body = await resp.json().catch(() => ({}));
+        const body = await resp.json().catch(() => ({} as Record<string, unknown>));
         setResult(`HTTP ${resp.status}\n${JSON.stringify(body, null, 2)}`);
+        const scanId = (body as { scan_id?: number }).scan_id;
+        if (resp.ok && typeof scanId === "number") {
+          setScanState({ id: scanId, status: "pending" });
+        }
       }
     } catch (err) {
       setResult(`Échec de l'appel backend :\n${String(err)}`);
@@ -207,7 +258,7 @@ export default function NouveauScanPage() {
                 type="button"
                 disabled={!certify || ref.trim().length < 3 || addBusy}
                 onClick={addScope}
-                className="mt-3 bg-[#e4572e] text-[#12100e] text-[12px] font-bold rounded-sm px-4 py-2.5 hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11"
+                className={`mt-3 bg-[#e4572e] text-[#12100e] text-[12px] font-bold rounded-sm px-4 py-2.5 hover:bg-accent-deep transition-colors min-h-11 ${!certify || ref.trim().length < 3 ? "opacity-40 cursor-not-allowed" : ""}`}
               >
                 {addBusy ? "Ajout…" : "Ajouter au périmètre"}
               </button>
@@ -286,7 +337,7 @@ export default function NouveauScanPage() {
           <button
             type="submit"
             disabled={!canSubmit}
-            className="bg-[#e4572e] text-[#12100e] font-bold text-[13px] rounded-sm px-6 py-3 hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11"
+            className={`bg-[#e4572e] text-[#12100e] font-bold text-[13px] rounded-sm px-6 py-3 hover:bg-accent-deep transition-colors min-h-11 ${!canSubmit ? "opacity-40 cursor-not-allowed" : ""}`}
           >
             {busy ? "Envoi…" : "Lancer le scan"}
           </button>
@@ -295,8 +346,73 @@ export default function NouveauScanPage() {
           </p>
         </div>
 
+        {/* État du scan + PDF / partage dès la fin */}
+        {scanState && (
+          <div className="border border-line rounded-sm bg-surface p-5" role="status">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="min-w-0">
+                <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">
+                  Scan #{scanState.id} ·{" "}
+                  {scanState.status === "completed"
+                    ? "Terminé"
+                    : scanState.status === "partial"
+                    ? "Partiel (certains plugins KO)"
+                    : scanState.status === "failed"
+                    ? "Échoué"
+                    : "En cours…"}
+                </p>
+                {scanState.summary && (
+                  <p className="mt-1.5 font-mono text-[12px] text-ink">
+                    <strong>{scanState.summary.total}</strong> findings —{" "}
+                    <span className="text-olive">{scanState.summary.confirmed} confirmés</span> ·{" "}
+                    <span className="text-amber">{scanState.summary.uncertain} incertains</span> ·{" "}
+                    <span className="text-faint">{scanState.summary.false_positive} faux positifs</span>
+                  </p>
+                )}
+              </div>
+              {(scanState.status === "completed" || scanState.status === "partial") && (
+                <div className="flex flex-wrap gap-2">
+                  <Link
+                    href="/resultats"
+                    className="border border-line-strong text-ink font-bold text-[12px] rounded-sm px-4 py-3 hover:bg-sand transition-colors min-h-11 flex items-center"
+                  >
+                    Voir les résultats
+                  </Link>
+                  <Link
+                    href="/rapport"
+                    className="border border-line-strong text-ink font-bold text-[12px] rounded-sm px-4 py-3 hover:bg-sand transition-colors min-h-11 flex items-center"
+                  >
+                    Aperçu rapport
+                  </Link>
+                  <button
+                    onClick={onPdf}
+                    disabled={pdfState === "busy"}
+                    className={`bg-[#e4572e] text-[#12100e] font-bold text-[12px] rounded-sm px-4 py-3 hover:bg-accent-deep transition-colors min-h-11 ${pdfState === "busy" ? "opacity-50" : ""}`}
+                  >
+                    {pdfState === "busy" ? "Génération…" : "Télécharger PDF"}
+                  </button>
+                  <button
+                    onClick={onShare}
+                    className="border border-line-strong text-ink font-bold text-[12px] rounded-sm px-4 py-3 hover:bg-sand transition-colors min-h-11"
+                  >
+                    {shareState === "copied" ? "Lien copié ✓" : shareState === "shared" ? "Partagé ✓" : shareState === "failed" ? "Échec partage" : "Partager"}
+                  </button>
+                </div>
+              )}
+            </div>
+            {pdfState === "failed" && (
+              <p className="mt-2 font-mono text-[10px] text-danger">Échec du téléchargement PDF — backend injoignable ou xhtml2pdf indisponible.</p>
+            )}
+          </div>
+        )}
+
         {result && (
-          <pre className="evidence text-[11px] max-h-64 overflow-auto">{result}</pre>
+          <details className="border border-line rounded-sm">
+            <summary className="cursor-pointer px-4 py-3 font-mono text-[10px] uppercase tracking-[0.2em] text-faint hover:text-ink">
+              Réponse brute du serveur
+            </summary>
+            <pre className="evidence text-[11px] max-h-64 overflow-auto border-t border-line rounded-none rounded-b-sm">{result}</pre>
+          </details>
         )}
       </form>
     </div>
