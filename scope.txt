@@ -6,3 +6,8 @@ localhost
 host.docker.internal
 juice-shop
 bendella-school.vercel.app  # ajouté par mlaidi — site personnel de l'opérateur (autorisation : propriétaire)
+laidimohammed.github.io  # 13 sites GitHub Pages du compte (BENDELLA-SCHOOL-WEB, LEARN-WITH-ERICK, PORTFOLIO-LAIDI, academic-communication-platform, zaouche-promotion, legaid-amine-promotion, amine-akeb-luxury, hk-shipping, ms, COGITO, metal-sport, FC-SABAH-ORAN-WEB, IA-GEN)
+atlas-iota-lovat-83.vercel.app  # camac (Vercel, compte LaidiMohammed)
+suparalph.vercel.app  # suparalph (Vercel, compte LaidiMohammed)
+academic-communication-platform.vercel.app  # academic-communication-platform (Vercel, compte LaidiMohammed)
+ulys-immo-demo.vercel.app  # ulys (Vercel, compte LaidiMohammed)
