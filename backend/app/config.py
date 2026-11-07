@@ -35,7 +35,7 @@ class Settings(BaseSettings):
     sqlmap_enabled: bool = False      # exploitation active : désactivé par défaut (éthique)
     max_zap_minutes: int = 10         # budget baseline ZAP
 
-    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000"
+    cors_origins: str = "http://localhost:3000,http://127.0.0.1:3000,https://aegis-diagnostic-securite-web.vercel.app"
 
     @property
     def cors_origin_list(self) -> list[str]:

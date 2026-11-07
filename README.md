@@ -2,6 +2,20 @@
 
 🚀 **Démo live : https://aegis-diagnostic-securite-web.vercel.app** — 🔒 **accès restreint (phrase jury requise) — repo et site privés**
 
+**Scan réel 100% :** le backend tourne sur la machine de l'opérateur, exposé par tunnel Cloudflare → Vercel sert `NEXT_PUBLIC_API_URL=<tunnel>`. Tant que la machine + `uvicorn` + `cloudflared` sont actifs, le bouton « Lancer le scan » scanne pour de vrai (résultats, rapport et veille NVD live).
+
+Relancer le tunnel après un redémarrage (URL éphémère, change à chaque fois) :
+
+```powershell
+cd backend; .venv\Scripts\Activate.ps1
+uvicorn app.main:app --port 8000            # terminal 1
+cloudflared tunnel --url http://127.0.0.1:8000 --no-autoupdate   # terminal 2 — noter l'URL affichée
+vercel env add NEXT_PUBLIC_API_URL production --value <url-du-tunnel> --yes --cwd dashboard
+vercel deploy --prod --yes                   # depuis dashboard/
+```
+
+Sans tunnel / backend injoignable : le dashboard retombe gracieusement sur les données de démo embarquées.
+
 PFE — Orchestrateur de scanners de sécurité web open-source avec couche IA de validation des findings et module de veille CVE (NVD).
 
 > ⚠️ **Périmètre légal** : la plateforme ne scanne **que** des cibles présentes dans `scope.txt`.
