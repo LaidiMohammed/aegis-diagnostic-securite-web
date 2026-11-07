@@ -1,6 +1,8 @@
 # Benchmark AEGIS — faux positifs avant/après IA (Juice Shop)
 
-*Document de protocole — **aucune mesure n'est consignée ici pour l'instant** (Docker était absent de la machine d'écriture du harnais le 2026-11-07). À remplir après exécution réelle.*
+*Document de protocole — **aucune mesure Juice Shop n'est consignée ici** (Docker était absent de la machine d'écriture le 2026-11-07). À remplir après exécution réelle.*
+
+> **Vérification mécanique (2026-11-07)** : le harnais a été exécuté contre un stub HTTP local émulant `POST /api/scan`, `GET /api/scan/{id}` et `GET /api/scan/{id}/results` — POST→202, polling→`completed`, comptages par sévérité/verdict et `FP_rate=50%` correctement produits sur données artificielles. Cela valide la mécanique du script, **pas** les performances de ZAP/Nuclei — ces chiffres restent à mesurer sur Juice Shop.
 
 ## Cible
 
