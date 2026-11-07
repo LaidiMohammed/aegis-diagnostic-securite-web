@@ -40,7 +40,7 @@ export default function Home() {
       <div className="mt-7 flex flex-wrap items-center gap-4">
         <Link
           href="/nouveau-scan"
-          className="inline-flex items-center gap-2 bg-ink text-paper text-[13px] font-bold tracking-tight rounded-sm px-6 py-3 hover:bg-accent-deep transition-colors min-h-11"
+          className="inline-flex items-center gap-2 bg-[#e4572e] text-[#12100e] text-[13px] font-bold tracking-tight rounded-sm px-6 py-3 hover:bg-accent-deep transition-colors min-h-11"
         >
           Lancer un scan
           <span aria-hidden>→</span>

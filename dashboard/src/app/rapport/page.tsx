@@ -118,7 +118,7 @@ export default function RapportPage() {
         <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Exporter le dossier</p>
         <div className="mt-3 flex flex-wrap gap-2">
           <button onClick={() => download(`rapport-scan-${demoScan.id}.json`, toJson(), "application/json")}
-            className="bg-ink text-paper font-bold text-[12px] rounded-sm px-4 py-3 hover:bg-accent-deep transition-colors min-h-11">
+            className="bg-[#e4572e] text-[#12100e] font-bold text-[12px] rounded-sm px-4 py-3 hover:bg-accent-deep transition-colors min-h-11">
             Télécharger JSON
           </button>
           <button onClick={() => download(`rapport-scan-${demoScan.id}.md`, toMarkdown(), "text/markdown;charset=utf-8")}

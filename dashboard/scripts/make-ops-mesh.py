@@ -35,31 +35,31 @@ for i, (x1, y1) in enumerate(pts):
 accent_idx = sorted(random.sample(range(len(pts)), 3))
 
 lines: list[str] = ['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" role="img" aria-label="Constellation réseau abstraite">']
-lines.append('<rect width="1600" height="900" fill="#12110F"/>')
+lines.append('<rect width="1600" height="900" fill="#0E1621"/>')
 
-# Trame de points discrète
+# Trame de points discrète (acier)
 for gx in range(20, W, 40):
     for gy in range(20, H, 40):
-        lines.append(f'<circle cx="{gx}" cy="{gy}" r="1.1" fill="#F5F1E8" opacity="0.05"/>')
+        lines.append(f'<circle cx="{gx}" cy="{gy}" r="1.1" fill="#8FA9C9" opacity="0.07"/>')
 
 # Arcs topographiques (bas-droite), très discrets
 for k, rr in enumerate((140, 260, 380, 520)):
     lines.append(
-        f'<circle cx="1810" cy="1120" r="{rr}" fill="none" stroke="#F5F1E8" stroke-width="1.4" opacity="0.07"/>'
+        f'<circle cx="1810" cy="1120" r="{rr}" fill="none" stroke="#7C97B8" stroke-width="1.4" opacity="0.10"/>'
     )
 
 for x1, y1, x2, y2 in edges:
     lines.append(
-        f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#F5F1E8" stroke-width="1.1" opacity="0.16"/>'
+        f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#6E8AB0" stroke-width="1.1" opacity="0.22"/>'
     )
 
 for i, (x, y) in enumerate(pts):
     if i in accent_idx:
-        lines.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="9" fill="none" stroke="#E4572E" stroke-width="1.6" opacity="0.85"/>')
-        lines.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" fill="#E4572E"/>')
+        lines.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="9" fill="none" stroke="#FF7A52" stroke-width="1.6" opacity="0.9"/>')
+        lines.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="3.6" fill="#FF7A52"/>')
     else:
         r = random.uniform(2.0, 3.2)
-        lines.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="#F5F1E8" opacity="0.55"/>')
+        lines.append(f'<circle cx="{x:.1f}" cy="{y:.1f}" r="{r:.1f}" fill="#C9D6EC" opacity="0.62"/>')
 
 lines.append('</svg>')
 

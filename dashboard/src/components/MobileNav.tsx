@@ -30,7 +30,7 @@ export default function MobileNav() {
               href={item.href}
               aria-current={active ? "page" : undefined}
               className={`whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.14em] px-3 py-2 rounded-sm border ${
-                active ? "border-line-strong bg-ink text-paper" : "border-line text-muted"
+                active ? "border-transparent bg-[#ece9de] text-[#12100e]" : "border-line text-muted"
               }`}
             >
               {item.label}

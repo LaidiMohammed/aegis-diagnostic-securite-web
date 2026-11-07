@@ -63,7 +63,7 @@ export default function VeillePage() {
             onClick={() => setSev(s)}
             aria-pressed={sev === s}
             className={`font-mono text-[10px] uppercase tracking-[0.16em] border rounded-sm px-3 py-2 transition-colors min-h-11 ${
-              sev === s ? "bg-ink text-paper border-line-strong" : "border-line text-muted hover:text-ink"
+              sev === s ? "bg-[#ece9de] text-[#12100e] border-transparent" : "border-line text-muted hover:text-ink"
             }`}
           >
             {s === "ALL" ? "Toutes" : s}

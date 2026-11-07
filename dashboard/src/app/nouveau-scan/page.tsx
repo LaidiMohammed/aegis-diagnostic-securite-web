@@ -159,12 +159,12 @@ export default function NouveauScanPage() {
                   aria-pressed={on}
                   onClick={() => setSelected((cur) => (on ? cur.filter((x) => x !== p.id) : [...cur, p.id]))}
                   className={`border rounded-sm px-3 py-2 text-left transition-colors min-h-11 ${
-                    on ? "border-line-strong bg-ink text-paper" : "border-line bg-surface hover:bg-sand/40"
+                    on ? "border-transparent bg-[#ece9de] text-[#12100e]" : "border-line bg-surface hover:bg-sand/40"
                   }`}
                   title={p.hint}
                 >
                   <span className="block text-[12px] font-bold">{p.label}</span>
-                  <span className={`block font-mono text-[9px] ${on ? "text-paper/70" : "text-faint"}`}>{p.hint}</span>
+                  <span className={`block font-mono text-[9px] ${on ? "text-[#12100e]/70" : "text-faint"}`}>{p.hint}</span>
                 </button>
               );
             })}
@@ -176,7 +176,7 @@ export default function NouveauScanPage() {
           <button
             type="submit"
             disabled={!canSubmit}
-            className="bg-accent text-paper font-bold text-[13px] rounded-sm px-6 py-3 hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11"
+            className="bg-[#e4572e] text-[#12100e] font-bold text-[13px] rounded-sm px-6 py-3 hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11"
           >
             {busy ? "Envoi…" : "Lancer le scan"}
           </button>
