@@ -57,6 +57,8 @@ export interface LiveReport {
   confirmed: number;
   uncertain: number;
   falsePositive: number;
+  securityScore: number;
+  rating: string;
   findings: DemoFinding[];
 }
 
@@ -89,6 +91,8 @@ export async function getLiveReport(): Promise<LiveReport | null> {
         confirmed: number;
         uncertain: number;
         false_positive: number;
+        security_score?: number;
+        rating?: string;
       };
       meta?: { notes?: string; created_at?: string; finished_at?: string };
     };
@@ -114,6 +118,8 @@ export async function getLiveReport(): Promise<LiveReport | null> {
       confirmed: report.summary.confirmed,
       uncertain: report.summary.uncertain,
       falsePositive: report.summary.false_positive,
+      securityScore: report.summary.security_score ?? 100,
+      rating: report.summary.rating ?? "A",
       findings,
     };
   } catch {

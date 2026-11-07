@@ -21,7 +21,21 @@ def _counts(findings: list[Finding]) -> dict[str, int]:
     return out
 
 
+def _security_score(findings: list[Finding]) -> tuple[int, str]:
+    """Note de sécurité 0–100 (A→F) — ne compte QUE les findings confirmés par la couche IA."""
+    weights = {"critical": 25, "high": 10, "medium": 4, "low": 1, "info": 0}
+    score = 100
+    for f in findings:
+        if f.verdict != "confirme":
+            continue
+        score -= weights.get(f.severity, 0)
+    score = max(0, score)
+    letter = "A" if score >= 90 else "B" if score >= 75 else "C" if score >= 60 else "D" if score >= 40 else "F"
+    return score, letter
+
+
 def build_report_dict(scan: Scan, findings: list[Finding]) -> dict:
+    score, letter = _security_score(findings)
     return {
         "meta": {
             "target": scan.target,
@@ -40,6 +54,8 @@ def build_report_dict(scan: Scan, findings: list[Finding]) -> dict:
             "confirmed": sum(1 for f in findings if f.verdict == "confirme"),
             "uncertain": sum(1 for f in findings if f.verdict == "incertain"),
             "false_positive": sum(1 for f in findings if f.verdict == "faux_positif"),
+            "security_score": score,
+            "rating": letter,
         },
         "findings": [
             {
@@ -70,6 +86,7 @@ def build_markdown(scan: Scan, findings: list[Finding]) -> str:
         f"- Statut : `{scan.status}`  ",
         f"- Total : **{summary['total']}** findings — "
         f"{summary['confirmed']} confirmés / {summary['uncertain']} incertains / {summary['false_positive']} faux positifs",
+        f"- Note de sécurité : **{summary.get('security_score', '—')}/100 ({summary.get('rating', '—')})** — findings confirmés (critique −25, haute −10, moyenne −4, basse −1)",
         "",
         "## Findings",
         "",
@@ -130,6 +147,11 @@ def build_html(scan: Scan, findings: list[Finding]) -> str:
   .stamp-incertain {{ color: #B26A00; }}
   .stamp-faux_positif {{ color: #57544F; }}
   .accent {{ color: #E4572E; }}
+  .rating-box {{ display: flex; align-items: center; gap: 16px; margin: 10px 0 18px; padding: 12px 16px; border: 2px solid #1C1B1A; border-radius: 6px; }}
+  .rating-letter {{ font-family: Georgia, serif; font-size: 56px; font-weight: 900; width: 72px; height: 72px; line-height: 72px; text-align: center; border: 3px solid #1C1B1A; border-radius: 999px; }}
+  .rating-score {{ font-family: Georgia, serif; font-size: 30px; font-weight: 900; margin: 0; letter-spacing: -0.02em; }}
+  .rating-of {{ font-size: 15px; color: #57544F; margin-left: 4px; }}
+  .rating-cap {{ font-family: Consolas, monospace; font-size: 9px; color: #57544F; margin: 4px 0 0; letter-spacing: .04em; }}
   footer {{ margin-top: 24px; font-family: Consolas, monospace; font-size: 9px; color: #8A867E; border-top: 1px solid #E4E0D8; padding-top: 8px; }}
 </style>
 </head>
@@ -138,6 +160,13 @@ def build_html(scan: Scan, findings: list[Finding]) -> str:
   <div class="meta">autorisation: {_esc(scan.authorization_ref)} · mode: {_esc(scan.mode)} · statut: {_esc(scan.status)} · actor: {_esc(scan.actor)}</div>
   <div class="chips">{sev_chips}</div>
   <p>{summary['total']} findings bruts — <strong>{summary['confirmed']} confirmés</strong>, {summary['uncertain']} incertains, {summary['false_positive']} faux positifs.</p>
+  <div class="rating-box">
+    <div class="rating-letter">{summary.get('rating', '—')}</div>
+    <div>
+      <p class="rating-score">{summary.get('security_score', '—')}<span class="rating-of">/100</span></p>
+      <p class="rating-cap">Note de sécurité — findings confirmés (A ≥ 90 · B ≥ 75 · C ≥ 60 · D ≥ 40 · sinon F)</p>
+    </div>
+  </div>
   <table>
     <thead><tr><th>Sévérité</th><th>Verdict IA</th><th>Finding</th><th>Scanner</th><th>CVE</th></tr></thead>
     <tbody>{rows}</tbody>

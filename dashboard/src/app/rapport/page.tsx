@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { demoFindings, demoScan, demoStats, type DemoFinding } from "@/lib/demo-data";
+import { demoFindings, demoScan, demoStats, type DemoFinding, type Severity } from "@/lib/demo-data";
 import { getLiveReport, downloadServerPdf, shareReportLink, backendHtmlUrl, type LiveReport } from "@/lib/live";
 import SeverityChip from "@/components/SeverityChip";
 import Stamp from "@/components/Stamp";
@@ -63,7 +63,17 @@ interface LiveView {
   confirmed: number;
   uncertain: number;
   falsePositive: number;
+  securityScore: number;
+  rating: string;
   findings: DemoFinding[];
+}
+
+const SEV_WEIGHT: Record<Severity, number> = { critical: 25, high: 10, medium: 4, low: 1, info: 0 };
+
+function demoRating(findings: DemoFinding[]): { securityScore: number; rating: string } {
+  const score = Math.max(0, 100 - findings.filter((f) => f.verdict === "confirme").reduce((acc, f) => acc + (SEV_WEIGHT[f.severity] ?? 0), 0));
+  const rating = score >= 90 ? "A" : score >= 75 ? "B" : score >= 60 ? "C" : score >= 40 ? "D" : "F";
+  return { securityScore: score, rating };
 }
 
 function fromLive(r: LiveReport): LiveView {
@@ -80,11 +90,17 @@ function fromLive(r: LiveReport): LiveView {
     confirmed: r.confirmed,
     uncertain: r.uncertain,
     falsePositive: r.falsePositive,
+    securityScore: r.securityScore,
+    rating: r.rating,
     findings: r.findings,
   };
 }
 
 function fromDemo(): LiveView {
+  const sorted = [...demoFindings].sort(
+    (a, b) => SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity)
+  );
+  const demo = demoRating(demoFindings);
   return {
     scanId: demoScan.id,
     target: demoScan.target,
@@ -98,9 +114,9 @@ function fromDemo(): LiveView {
     confirmed: demoStats.byVerdict.confirme,
     uncertain: demoStats.byVerdict.incertain,
     falsePositive: demoStats.byVerdict.faux_positif,
-    findings: [...demoFindings].sort(
-      (a, b) => SEV_ORDER.indexOf(a.severity) - SEV_ORDER.indexOf(b.severity)
-    ),
+    securityScore: demo.securityScore,
+    rating: demo.rating,
+    findings: sorted,
   };
 }
 
@@ -186,6 +202,25 @@ export default function RapportPage() {
         <p className="font-mono text-[13px] text-amber"><strong>{view.uncertain}</strong> incertains</p>
         <p className="font-mono text-[13px] text-faint"><strong>{view.falsePositive}</strong> faux positifs écartés</p>
       </div>
+
+      {/* Note de sécurité — findings confirmés uniquement */}
+      {(() => {
+        const r = view.rating;
+        const tone = r === "A" || r === "B" ? "border-olive text-olive" : r === "C" ? "border-amber text-amber" : "border-danger text-danger";
+        const label = r === "A" ? "Excellent" : r === "B" ? "Correct, durcissements mineurs" : r === "C" ? "Durcissement nécessaire" : r === "D" ? "Vulnérable" : "Critique";
+        return (
+          <div className="mt-4 border border-line rounded-sm bg-surface px-5 py-5 flex items-center gap-6">
+            <div className={`flex h-20 w-20 md:h-24 md:w-24 shrink-0 items-center justify-center rounded-full border-4 ${tone}`} role="img" aria-label={`Note de sécurité ${r}`}>
+              <span className="font-display text-[40px] md:text-[48px] font-black leading-none">{r}</span>
+            </div>
+            <div>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Note de sécurité — findings confirmés uniquement</p>
+              <p className="mt-1.5 font-display text-[22px] font-bold tracking-tight text-ink">{view.securityScore}<span className="text-faint text-[16px]">/100</span> · {label}</p>
+              <p className="mt-1 font-mono text-[9px] text-faint">Critique −25 · Élevée −10 · Moyenne −4 · Basse −1 · Info 0</p>
+            </div>
+          </div>
+        );
+      })()}
 
       {/* Confirmés en tête */}
       <section className="mt-6" aria-labelledby="rap-conf">
