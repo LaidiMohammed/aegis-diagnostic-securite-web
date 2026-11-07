@@ -1,5 +1,7 @@
 # AEGIS — Plateforme de Diagnostic de Sécurité Web à Apprentissage Continu
 
+🚀 **Démo live : https://aegis-diagnostic-securite-web.vercel.app** (mode démo — données Juice Shop embarquées, sans backend requis)
+
 PFE — Orchestrateur de scanners de sécurité web open-source avec couche IA de validation des findings et module de veille CVE (NVD).
 
 > ⚠️ **Périmètre légal** : la plateforme ne scanne **que** des cibles présentes dans `scope.txt`.
