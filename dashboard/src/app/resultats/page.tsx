@@ -170,7 +170,7 @@ export default function ResultatsPage() {
       <p className="mt-3 font-mono text-[10px] text-faint">
         {source === "live"
           ? "Données réelles — le backend FastAPI est la source de vérité (audit log disponible via /api/audit)."
-          : "Mode démo — backend injoignable ou absent ; données Juice Shop embarquées."}
+          : "Scan #10 Juice Shop — données pré-enregistrées (le backend local porte le flux vivant)."}
       </p>
     </div>
   );

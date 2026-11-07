@@ -58,7 +58,7 @@ export default function VeillePage() {
           <p className="mt-2 max-w-[72ch] text-[13px] text-muted leading-relaxed">
             Job quotidien : <span className="font-mono text-[11px]">python -m app.veille.fetch_nvd --days 1</span> interroge
             l'API NVD 2.0, stocke les CVE modifiées et coche celles couvertes par un template Nuclei local.
-            Planifiable en cron (06:00). {liveCves ? `Données LIVE — ${dataset.length} CVE réelles (NVD, fetch du jour).` : loaded ? "Backend injoignable ou base vide — jeu de démonstration affiché." : "Chargement…"}
+            Planifiable en cron (06:00). {liveCves ? `Données LIVE — ${dataset.length} CVE réelles (NVD, fetch du jour).` : loaded ? "Backend injoignable — flux des CVE du jour indisponible." : "Chargement…"}
           </p>
         </div>
         <div className="flex gap-6 text-right">

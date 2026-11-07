@@ -100,7 +100,7 @@ export default function Home() {
           Diagnostic web continu · apprentissage par veille NVD
         </p>
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted border border-line rounded-sm px-2 py-1 bg-surface">
-          {view.source === "live" ? "LIVE — données réelles du backend" : "Mode démo — Juice Shop pré-enregistré"}
+          {view.source === "live" ? "LIVE — données réelles du backend" : "Juice Shop — scan #10 pré-enregistré"}
         </p>
       </div>
 
