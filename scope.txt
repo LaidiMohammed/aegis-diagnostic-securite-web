@@ -5,3 +5,4 @@ localhost
 127.0.0.1
 host.docker.internal
 juice-shop
+bendella-school.vercel.app  # ajouté par mlaidi — site personnel de l'opérateur (autorisation : propriétaire)

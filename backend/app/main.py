@@ -15,7 +15,7 @@ from app.db import get_session, init_db
 from app.jwt_check import analyze_jwt
 from app.models import AuditLog, CVEEntry, Finding, Scan
 from app.orchestrator import available_plugins, run_scan
-from app.scope import ScopeError, validate_target
+from app.scope import ScopeError, add_scope_entry, load_scope, remove_scope_entry, validate_target
 from app.ai.synthesizer import template_summary
 from app.veille.nvd import fetch_recent_cves
 
@@ -48,10 +48,46 @@ class JWTRequest(BaseModel):
     token: str = Field(min_length=10, max_length=8192)
 
 
+class ScopeRequest(BaseModel):
+    host: str = Field(min_length=1, max_length=255)
+    authorization_ref: str = Field(min_length=3, max_length=200)
+    actor: str = Field(default="analyste", max_length=120)
+
+
 # ------------------------------------------------------------------- endpoints
 @app.get("/api/health")
 def health() -> dict:
     return {"status": "ok", "time": datetime.now().isoformat()}
+
+
+@app.get("/api/scope")
+def scope_list() -> dict:
+    return {"entries": load_scope(settings.scope_file)}
+
+
+@app.post("/api/scope/add")
+def scope_add(req: ScopeRequest, session: Session = Depends(get_session)) -> dict:
+    try:
+        added, entries = add_scope_entry(settings.scope_file, req.host,
+                                         actor=req.actor, authorization_ref=req.authorization_ref)
+    except ScopeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    log_audit(session, actor=req.actor, action="scope_add", target=req.host,
+              authorization_ref=req.authorization_ref,
+              details=f"added={added} entries={len(entries)}")
+    return {"added": added, "entries": entries}
+
+
+@app.post("/api/scope/remove")
+def scope_remove(req: ScopeRequest, session: Session = Depends(get_session)) -> dict:
+    try:
+        removed, entries = remove_scope_entry(settings.scope_file, req.host)
+    except ScopeError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    log_audit(session, actor=req.actor, action="scope_remove", target=req.host,
+              authorization_ref=req.authorization_ref,
+              details=f"removed={removed} entries={len(entries)}")
+    return {"removed": removed, "entries": entries}
 
 
 @app.get("/api/scanners")

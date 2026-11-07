@@ -47,6 +47,60 @@ def _host_allowed(host: str, entries: list[str]) -> bool:
     return False
 
 
+def _normalize_entry(raw: str) -> str:
+    """Normalise une entrée de périmètre ; lève ScopeError si syntaxe invalide."""
+    import re
+
+    text = raw.strip().lower()
+    wildcard = text.startswith("*.")
+    body = text[2:] if wildcard else text
+    # tolère https://host/path → host
+    body = body.removeprefix("http://").removeprefix("https://").split("/")[0].split(":")[0].strip(".")
+    if not body:
+        raise ScopeError(f"Entrée de périmètre vide : {raw!r}")
+
+    if re.fullmatch(r"[a-z0-9]([a-z0-9\-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9\-]*[a-z0-9])?)*", body):
+        return f"*.{body}" if wildcard else body
+
+    try:
+        if wildcard:
+            raise ScopeError("wildcard sur IP non supporté — utilisez CIDR (ex. 192.168.0.0/24).")
+        try:
+            return str(ipaddress.ip_address(body))
+        except ValueError:
+            return str(ipaddress.ip_network(body, strict=False))
+    except ValueError as exc:
+        raise ScopeError(f"Entrée de périmètre invalide : {raw!r}") from exc
+
+
+def add_scope_entry(scope_file, raw: str, *, actor: str, authorization_ref: str) -> tuple[bool, list[str]]:
+    """Ajoute une entrée au périmètre. Retourne (ajouté?, entrée finales).
+
+    L'opération est auditée par l'appelant (contient la référence d'autorisation).
+    Refuse silencieusement les doublons (déjà présent) — idempotent.
+    """
+    entry = _normalize_entry(raw)
+    entries = load_scope(scope_file)
+    if entry in entries:
+        return False, entries
+
+    with open(scope_file, "a", encoding="utf-8") as fh:
+        fh.write(f"{entry}  # ajouté par {actor} — réf {authorization_ref}\n")
+    return True, load_scope(scope_file)
+
+
+def remove_scope_entry(scope_file, raw: str) -> tuple[bool, list[str]]:
+    entry = _normalize_entry(raw)
+    entries = load_scope(scope_file)
+    if entry not in entries:
+        return False, entries
+
+    lines = open(scope_file, encoding="utf-8").read().splitlines()
+    kept = [ln for ln in lines if ln.split("#", 1)[0].strip().lower() != entry]
+    open(scope_file, "w", encoding="utf-8").write("\n".join(kept) + ("\n" if kept else ""))
+    return True, load_scope(scope_file)
+
+
 def validate_target(target: str, scope_file) -> str:
     """Normalise la cible (ajoute https:// si absent) et lève ScopeError si hors périmètre."""
     if not target or any(ch in target for ch in " \t\n"):

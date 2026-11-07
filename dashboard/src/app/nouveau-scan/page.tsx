@@ -1,9 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
-const ALLOWED = ["localhost", "127.0.0.1", "host.docker.internal", "juice-shop"];
 const API = process.env.NEXT_PUBLIC_API_URL?.replace(/\/$/, "") ?? "";
+const DEFAULT_SCOPE = [
+  "localhost",
+  "127.0.0.1",
+  "host.docker.internal",
+  "juice-shop",
+  "bendella-school.vercel.app",
+];
 const PLUGINS = [
   { id: "zap", label: "OWASP ZAP", hint: "DAST — Docker requis" },
   { id: "nuclei", label: "Nuclei", hint: "templates CVE" },
@@ -12,19 +18,28 @@ const PLUGINS = [
   { id: "nikto", label: "Nikto", hint: "serveur web" },
 ];
 
-function scopeCheck(raw: string): { ok: boolean; message: string } {
+function hostOf(raw: string): string | null {
   const withScheme = raw.includes("://") ? raw : `http://${raw}`;
   try {
-    const url = new URL(withScheme);
-    if (!["http:", "https:"].includes(url.protocol))
-      return { ok: false, message: `Schéma refusé : ${url.protocol}` };
-    const host = url.hostname.toLowerCase();
-    if (!ALLOWED.includes(host))
-      return { ok: false, message: `Hors périmètre — « ${host} » n'est pas dans scope.txt` };
-    return { ok: true, message: `Périmètre OK — ${host} autorisé` };
+    return new URL(withScheme).hostname.toLowerCase();
   } catch {
-    return { ok: false, message: "URL illisible" };
+    return null;
   }
+}
+
+function scopeCheck(raw: string, entries: string[]): { ok: boolean; message: string } {
+  const host = hostOf(raw);
+  if (!host) return { ok: false, message: "URL illisible" };
+  const withScheme = raw.includes("://") ? raw : `http://${raw}`;
+  const protocol = new URL(withScheme).protocol;
+  if (!["http:", "https:"].includes(protocol)) return { ok: false, message: `Schéma refusé : ${protocol}` };
+  const allowed = entries.some((e) => {
+    if (e.startsWith("*.")) return host === e.slice(2) || host.endsWith("." + e.slice(2));
+    return host === e;
+  });
+  return allowed
+    ? { ok: true, message: `Périmètre OK — ${host} autorisé` }
+    : { ok: false, message: `Hors périmètre — « ${host} » n'est pas dans scope.txt` };
 }
 
 export default function NouveauScanPage() {
@@ -36,14 +51,76 @@ export default function NouveauScanPage() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
 
-  const scope = scopeCheck(target);
+  // Périmètre dynamique : backend si disponible, sinon défauts + ajouts locaux (démo)
+  const [entries, setEntries] = useState<string[]>(DEFAULT_SCOPE);
+  const [certify, setCertify] = useState(false);
+  const [addBusy, setAddBusy] = useState(false);
+  const [addMsg, setAddMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    try {
+      const local: string[] = JSON.parse(window.localStorage.getItem("aegis.extraScope") ?? "[]");
+      setEntries((cur) => [...new Set([...cur, ...local])]);
+    } catch {
+      /* ignore */
+    }
+    if (API) {
+      fetch(`${API}/api/scope`)
+        .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+        .then((d) => mounted && Array.isArray(d.entries) && setEntries(d.entries))
+        .catch(() => {
+          /* backend injoignable — on garde les défauts */
+        });
+    }
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const scope = useMemo(() => scopeCheck(target, entries), [target, entries]);
+  const host = hostOf(target);
   const canSubmit = scope.ok && ref.trim().length >= 3 && !busy;
+
+  async function addScope() {
+    if (!host) return;
+    setAddBusy(true);
+    setAddMsg(null);
+    const payload = { host, authorization_ref: ref.trim(), actor: "ui" };
+    try {
+      if (API) {
+        const r = await fetch(`${API}/api/scope/add`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload),
+        });
+        const body = await r.json().catch(() => ({}));
+        if (!r.ok) {
+          setAddMsg(`Refusé : ${(body as { detail?: string }).detail ?? r.status}`);
+        } else {
+          setEntries((body as { entries: string[] }).entries);
+          setAddMsg("Ajouté au périmètre — action auditée côté serveur.");
+        }
+      } else {
+        const local: string[] = JSON.parse(window.localStorage.getItem("aegis.extraScope") ?? "[]");
+        window.localStorage.setItem("aegis.extraScope", JSON.stringify([...new Set([...local, host])]));
+        setEntries((cur) => [...new Set([...cur, host])]);
+        setAddMsg("Ajouté au périmètre (démo locale — en production, l'ajout passe par le backend audité).");
+      }
+      setCertify(false);
+      setTouched(true);
+    } catch {
+      setAddMsg("Backend injoignable — réessaie ou ajoute la ligne dans scope.txt.");
+    } finally {
+      setAddBusy(false);
+    }
+  }
 
   async function submit() {
     setTouched(true);
     if (!canSubmit) return;
     const payload = {
-      target: scope.message.startsWith("Périmètre OK") ? (target.includes("://") ? target : `http://${target}`) : target,
+      target: target.includes("://") ? target : `http://${target}`,
       authorization_ref: ref.trim(),
       mode,
       plugins: selected,
@@ -52,7 +129,6 @@ export default function NouveauScanPage() {
     setResult(null);
     try {
       if (!API) {
-        // Mode démo : affichage du payload, aucun appel réseau
         setResult(
           `MODE DÉMO — aucune requête envoyée (NEXT_PUBLIC_API_URL vide).\n\nPayload qui serait POST /api/scan :\n${JSON.stringify(payload, null, 2)}`
         );
@@ -94,7 +170,7 @@ export default function NouveauScanPage() {
           <input
             id="cible"
             value={target}
-            onChange={(e) => { setTarget(e.target.value); setTouched(true); setResult(null); }}
+            onChange={(e) => { setTarget(e.target.value); setTouched(true); setResult(null); setAddMsg(null); }}
             className={`mt-1.5 w-full border rounded-sm bg-surface px-3 py-3 font-mono text-[13px] outline-none ${
               touched && !scope.ok ? "border-danger" : "border-line focus:border-line-strong"
             }`}
@@ -106,6 +182,37 @@ export default function NouveauScanPage() {
             <p className={`mt-1 font-mono text-[10px] ${scope.ok ? "text-olive" : "text-danger"}`} role="status">
               {scope.ok ? "✓ " : "✗ "}{scope.message}
             </p>
+          )}
+
+          {/* Ajout au périmètre — certifié + audité, jamais implicite */}
+          {touched && !scope.ok && host && (
+            <div className="mt-3 border border-danger/40 rounded-sm bg-danger/5 p-4">
+              <p className="text-[12.5px] font-bold text-ink">Ajouter « {host} » au périmètre ?</p>
+              <p className="mt-1 text-[11.5px] leading-snug text-muted">
+                Réservé aux domaines dont tu es propriétaire ou pour lesquels tu détiens l'autorisation écrite.
+                L'ajout est journalisé côté serveur (qui, quand, quelle référence).
+              </p>
+              <label className="mt-3 flex items-start gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={certify}
+                  onChange={(e) => setCertify(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#e4572e]"
+                />
+                <span className="text-[12px] leading-snug text-ink">
+                  Je certifie être autorisé(e) à tester <span className="font-mono">{host}</span> (propriétaire ou autorisation écrite).
+                </span>
+              </label>
+              <button
+                type="button"
+                disabled={!certify || ref.trim().length < 3 || addBusy}
+                onClick={addScope}
+                className="mt-3 bg-[#e4572e] text-[#12100e] text-[12px] font-bold rounded-sm px-4 py-2.5 hover:bg-accent-deep disabled:opacity-40 disabled:cursor-not-allowed transition-colors min-h-11"
+              >
+                {addBusy ? "Ajout…" : "Ajouter au périmètre"}
+              </button>
+              {addMsg && <p className="mt-2 font-mono text-[10px] text-muted" role="status">{addMsg}</p>}
+            </div>
           )}
         </div>
 
@@ -122,6 +229,9 @@ export default function NouveauScanPage() {
             placeholder="ex. AUTH-JS-2026-001"
             autoComplete="off"
           />
+          <p className="mt-1 font-mono text-[9px] text-faint">
+            Périmètre actuel ({entries.length}) : {entries.slice(0, 6).join(" · ")}{entries.length > 6 ? " …" : ""}
+          </p>
         </div>
 
         {/* Mode */}
