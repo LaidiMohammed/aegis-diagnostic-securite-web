@@ -13,6 +13,7 @@ const NAV = [
 
 export default function MobileNav() {
   const pathname = usePathname();
+  if (pathname === "/login") return null;
   return (
     <div className="md:hidden sticky top-0 z-40 bg-paper/95 backdrop-blur border-b border-line">
       <div className="flex items-baseline justify-between px-4 pt-3 pb-1">

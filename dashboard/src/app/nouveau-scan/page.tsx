@@ -11,11 +11,11 @@ const DEFAULT_SCOPE = [
   "bendella-school.vercel.app",
 ];
 const PLUGINS = [
-  { id: "zap", label: "OWASP ZAP", hint: "DAST — Docker requis" },
-  { id: "nuclei", label: "Nuclei", hint: "templates CVE" },
-  { id: "wafw00f", label: "wafw00f", hint: "détection WAF" },
-  { id: "nmap", label: "Nmap", hint: "ports & services" },
-  { id: "nikto", label: "Nikto", hint: "serveur web" },
+  { id: "passive", label: "Passif", hint: "lecture seule · trace minimale (défaut)" },
+  { id: "wafw00f", label: "wafw00f", hint: "trace modérée — 12 sondes, payloads de test" },
+  { id: "nuclei", label: "Nuclei", hint: "trace élevée — templates CVE" },
+  { id: "zap", label: "OWASP ZAP", hint: "trace élevée — Docker requis" },
+  { id: "nikto", label: "Nikto", hint: "trace élevée — requêtes en masse" },
 ];
 
 function hostOf(raw: string): string | null {
@@ -46,7 +46,7 @@ export default function NouveauScanPage() {
   const [target, setTarget] = useState("http://localhost:3000");
   const [ref, setRef] = useState("AUTH-JS-2026-001");
   const [mode, setMode] = useState<"baseline" | "full">("baseline");
-  const [selected, setSelected] = useState<string[]>(["zap", "nuclei", "wafw00f", "nmap"]);
+  const [selected, setSelected] = useState<string[]>(["passive"]);
   const [touched, setTouched] = useState(false);
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);

@@ -1,5 +1,9 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { demoScan, demoFindings, demoCves, demoStats, type Severity } from "@/lib/demo-data";
+import { demoFindings, demoCves, demoStats, demoScan, type DemoFinding, type Severity } from "@/lib/demo-data";
+import { getLiveReport, type LiveReport } from "@/lib/live";
 import SeverityChip from "@/components/SeverityChip";
 
 const SEV_BAR: { key: Severity; label: string; cls: string }[] = [
@@ -10,8 +14,83 @@ const SEV_BAR: { key: Severity; label: string; cls: string }[] = [
   { key: "info", label: "Info", cls: "bg-line-strong/30" },
 ];
 
+interface OverviewView {
+  source: "live" | "demo";
+  target: string;
+  authorizationRef: string;
+  mode: string;
+  duration: string;
+  total: number;
+  bySeverity: Record<Severity, number>;
+  confirmed: number;
+  uncertain: number;
+  falsePositive: number;
+  findings: DemoFinding[];
+}
+
+function fromLive(r: LiveReport): OverviewView {
+  const start = r.createdAt ? Date.parse(r.createdAt) : NaN;
+  const end = r.finishedAt ? Date.parse(r.finishedAt) : NaN;
+  let duration = "—";
+  if (!Number.isNaN(start) && !Number.isNaN(end)) {
+    const s = Math.round((end - start) / 1000);
+    duration = s < 60 ? `${s}s` : `${Math.floor(s / 60)}m${String(s % 60).padStart(2, "0")}s`;
+  }
+  return {
+    source: "live",
+    target: r.target,
+    authorizationRef: r.authorizationRef,
+    mode: r.mode,
+    duration,
+    total: r.total,
+    bySeverity: r.bySeverity,
+    confirmed: r.confirmed,
+    uncertain: r.uncertain,
+    falsePositive: r.falsePositive,
+    findings: r.findings,
+  };
+}
+
+function fromDemo(): OverviewView {
+  return {
+    source: "demo",
+    target: demoScan.target,
+    authorizationRef: demoScan.authorization_ref,
+    mode: demoScan.mode,
+    duration: demoScan.duration,
+    total: demoStats.total,
+    bySeverity: demoStats.bySeverity,
+    confirmed: demoStats.byVerdict.confirme,
+    uncertain: demoStats.byVerdict.incertain,
+    falsePositive: demoStats.byVerdict.faux_positif,
+    findings: demoFindings,
+  };
+}
+
 export default function Home() {
-  const maxSev = Math.max(...Object.values(demoStats.bySeverity));
+  const [view, setView] = useState<OverviewView>(fromDemo());
+  const [scanning, setScanning] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    async function tick() {
+      const r = await getLiveReport();
+      if (!alive) return;
+      if (r) {
+        setView(fromLive(r));
+        setScanning(r.status === "pending" || r.status === "running");
+        if (r.status === "pending" || r.status === "running") timer = setTimeout(tick, 2500);
+      }
+    }
+    tick();
+    return () => {
+      alive = false;
+      if (timer) clearTimeout(timer);
+    };
+  }, []);
+
+  const maxSev = useMemo(() => Math.max(1, ...Object.values(view.bySeverity)), [view.bySeverity]);
 
   return (
     <div className="px-6 md:px-10 pt-8 pb-16 max-w-[1220px]">
@@ -21,7 +100,7 @@ export default function Home() {
           Diagnostic web continu · apprentissage par veille NVD
         </p>
         <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted border border-line rounded-sm px-2 py-1 bg-surface">
-          Mode démo — Juice Shop pré-enregistré
+          {view.source === "live" ? "LIVE — données réelles du backend" : "Mode démo — Juice Shop pré-enregistré"}
         </p>
       </div>
 
@@ -30,11 +109,11 @@ export default function Home() {
         Chaque finding mérite une preuve<span className="text-accent">.</span>
       </h1>
       <p className="mt-6 max-w-[62ch] text-[16px] leading-relaxed text-muted">
-        AEGIS orchestre <strong className="text-ink">OWASP ZAP</strong>, <strong className="text-ink">Nuclei</strong>,{" "}
-        <strong className="text-ink">wafw00f</strong> et <strong className="text-ink">Nmap</strong> en parallèle, déduplique,
-        puis une couche IA annote chaque signe : <span className="font-mono text-[13px]">CONFIRMÉ</span> /{" "}
+        AEGIS orchestre <strong className="text-ink">Passive</strong>, <strong className="text-ink">OWASP ZAP</strong>, <strong className="text-ink">Nuclei</strong>,{" "}
+        <strong className="text-ink">wafw00f</strong> — en parallèle, déduplique, puis une couche IA annote chaque signe :{" "}
+        <span className="font-mono text-[13px]">CONFIRMÉ</span> /{" "}
         <span className="font-mono text-[13px]">INCERTAIN</span> /{" "}
-        <span className="font-mono text-[13px]">FAUX POSITIF</span>. La veille interroge l'API NVD chaque jour.
+        <span className="font-mono text-[13px]">FAUX POSITIF</span>. La veille interroge l&apos;API NVD chaque jour.
       </p>
 
       <div className="mt-7 flex flex-wrap items-center gap-4">
@@ -55,15 +134,18 @@ export default function Home() {
 
       {/* Panneau console sur œuvre réseau — signature visuelle */}
       <div className="ops-backdrop mt-8 rounded-sm border border-line-strong px-5 py-5 md:px-7 md:py-6">
-        <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-paper/45">Console — scan #42</p>
+        <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-paper/45">
+          Console — {view.source === "live" ? view.target : "Juice Shop"}
+        </p>
         <pre className="evidence evidence--bare mt-3 text-paper/90 text-[11.5px]">
-          <span className="text-faint">$</span> POST /api/scan {"{target:http://localhost:3000, ref:AUTH-JS-2026-001}"} →{" "}
-          <span className="hl">202 Accepted</span>
+          <span className="text-faint">$</span> POST /api/scan{" "}
+          {`{ target:${view.target}, ref:${view.authorizationRef} }`} →{" "}
+          <span className="hl">{scanning ? "running…" : "202 Accepted"}</span>
           {"\n"}
-          zap <span className="hl">ok</span> 8m12s · nuclei <span className="hl">ok</span> 1m41s · wafw00f ok · nmap ok · nikto ok
+          passive <span className="hl">ok</span> (6 requêtes, lecture seule) · wafw00f <span className="hl">ok</span> · zap sauté si Docker absent
           {"\n"}
-          IA <span className="hl">18/18</span> findings annotés →{" "}
-          <span className="hl">8 confirmés · 8 incertains · 2 faux positifs</span>
+          nmap <span className="hl">retiré</span> — traces évitées · IA <span className="hl">{view.total}/{view.total}</span> annotés →{" "}
+          <span className="hl">{view.confirmed} confirmés · {view.uncertain} incertains · {view.falsePositive} faux positifs</span>
         </pre>
       </div>
 
@@ -73,10 +155,10 @@ export default function Home() {
           {/* Bandeau de stats */}
           <div className="grid grid-cols-2 sm:grid-cols-4 border border-line rounded-sm bg-surface divide-x divide-y sm:divide-y-0 divide-line">
             {[
-              { n: demoStats.total, label: "findings bruts" },
-              { n: demoStats.byVerdict.confirme, label: "confirmés (IA)" },
-              { n: demoStats.byVerdict.faux_positif, label: "faux positifs écartés" },
-              { n: demoScan.duration, label: "durée du scan" },
+              { n: view.total, label: "findings bruts" },
+              { n: view.confirmed, label: "confirmés (IA)" },
+              { n: view.falsePositive, label: "faux positifs écartés" },
+              { n: view.duration, label: "durée du scan" },
             ].map((s) => (
               <div key={s.label} className="px-4 py-4">
                 <p className="font-mono text-[26px] leading-none font-semibold text-ink">{s.n}</p>
@@ -87,21 +169,21 @@ export default function Home() {
             ))}
           </div>
 
-          {/* Couverture orchestrateur — liste ouverte, pas de grille de cartes */}
+          {/* Couverture orchestrateur */}
           <section aria-labelledby="couverture">
             <div className="flex items-baseline justify-between border-b border-line-strong pb-2">
               <h2 id="couverture" className="font-display text-[22px] font-bold tracking-tight">
                 Couverture orchestrateur
               </h2>
-              <p className="font-mono text-[10px] text-faint">5 plugins · 7 outils</p>
+              <p className="font-mono text-[10px] text-faint">5 plugins · 6 outils</p>
             </div>
             <ul className="divide-y divide-line">
               {[
-                { name: "OWASP ZAP", role: "DAST — baseline active (~8 min)", status: "ok", detail: "61 règles ciblées · Spider AJAX · alertes passives+actives" },
-                { name: "Nuclei", role: "CVE & misconfig via templates", status: "ok", detail: "sévérités critical/high/medium · JSONL · templates synchronisés par la veille" },
-                { name: "wafw00f", role: "Détection WAF", status: "ok", detail: "12 sondes · 40+ signatures de WAF" },
-                { name: "Nmap", role: "Reconnaissance ports & services", status: "ok", detail: "-sV --top-ports 100 · bannière + produit/version" },
-                { name: "JWT analyzer", role: "alg=none · confusion HS/RS · secrets faibles", status: "ok", detail: "PyJWT · dictionnaire faible intégré · validation locale" },
+                { name: "Passive (par défaut)", role: "Lecture seule — headers/TLS/cookies/CORS", status: "ok", detail: "~6 requêtes navigateur · aucune charge d'attaque · trace minimale" },
+                { name: "OWASP ZAP", role: "DAST — baseline active (~8 min)", status: "ok", detail: "61 règles ciblées · Spider AJAX · trace élevée — opt-in uniquement" },
+                { name: "Nuclei", role: "CVE & misconfig via templates", status: "ok", detail: "templates synchronisés par la veille NVD · trace élevée — opt-in" },
+                { name: "wafw00f", role: "Détection WAF", status: "ok", detail: "12 sondes + payloads de test · trace modérée — opt-in" },
+                { name: "JWT analyzer", role: "alg=none · confusion HS/RS · secrets faibles", status: "ok", detail: "PyJWT · dictionnaire faible intégré · 100% local, zéro réseau" },
               ].map((p) => (
                 <li key={p.name} className="py-3 flex items-start gap-4">
                   <span className="mt-1.5 h-2 w-2 rounded-full bg-olive shrink-0" aria-hidden />
@@ -145,19 +227,21 @@ export default function Home() {
         <aside className="lg:col-span-5">
           <div className="border border-line rounded-sm bg-surface sticky top-6">
             <div className="flex items-center justify-between border-b border-line px-5 py-3">
-              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">Dernier scan</p>
+              <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-faint">
+                {view.source === "live" ? "Dernier scan — LIVE" : "Dernier scan — démo"}
+              </p>
               <span className="stamp stamp-confirme">Terminé</span>
             </div>
             <div className="px-5 py-4">
-              <p className="font-mono text-[13px] text-ink">{demoScan.target}</p>
+              <p className="font-mono text-[13px] text-ink break-all">{view.target}</p>
               <p className="mt-1 font-mono text-[10px] text-faint">
-                réf {demoScan.authorization_ref} · mode {demoScan.mode} · 06 nov. 2026
+                réf {view.authorizationRef} · mode {view.mode}
               </p>
 
               {/* Barres criticité */}
               <div className="mt-5 space-y-1.5" aria-label="Répartition par criticité">
                 {SEV_BAR.map(({ key, label, cls }) => {
-                  const count = demoStats.bySeverity[key];
+                  const count = view.bySeverity[key];
                   return (
                     <div key={key} className="flex items-center gap-3">
                       <span className="font-mono text-[9px] uppercase tracking-[0.14em] text-muted w-14">
@@ -179,13 +263,13 @@ export default function Home() {
 
               {/* Verdicts */}
               <div className="mt-5 flex flex-wrap gap-2 border-t border-line pt-4">
-                <span className="stamp stamp-confirme">{demoStats.byVerdict.confirme} confirmés</span>
-                <span className="stamp stamp-incertain">{demoStats.byVerdict.incertain} incertains</span>
-                <span className="stamp stamp-faux_positif">{demoStats.byVerdict.faux_positif} faux positifs</span>
+                <span className="stamp stamp-confirme">{view.confirmed} confirmés</span>
+                <span className="stamp stamp-incertain">{view.uncertain} incertains</span>
+                <span className="stamp stamp-faux_positif">{view.falsePositive} faux positifs</span>
               </div>
 
               <div className="mt-4 border-t border-line pt-4">
-                {demoFindings.slice(0, 3).map((f) => (
+                {view.findings.slice(0, 3).map((f) => (
                   <Link
                     key={f.id}
                     href={`/resultats/${f.id}`}
@@ -201,7 +285,7 @@ export default function Home() {
                   href="/resultats"
                   className="inline-block mt-2 font-mono text-[10px] text-accent-deep hover:underline underline-offset-4"
                 >
-                  voir les 18 findings →
+                  voir les findings →
                 </Link>
               </div>
             </div>

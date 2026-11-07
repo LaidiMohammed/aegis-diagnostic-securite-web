@@ -1,6 +1,6 @@
 # AEGIS — Plateforme de Diagnostic de Sécurité Web à Apprentissage Continu
 
-🚀 **Démo live : https://aegis-diagnostic-securite-web.vercel.app** (mode démo — données Juice Shop embarquées, sans backend requis)
+🚀 **Démo live : https://aegis-diagnostic-securite-web.vercel.app** — 🔒 **accès restreint (phrase jury requise) — repo et site privés**
 
 PFE — Orchestrateur de scanners de sécurité web open-source avec couche IA de validation des findings et module de veille CVE (NVD).
 
@@ -16,7 +16,7 @@ PFE — Orchestrateur de scanners de sécurité web open-source avec couche IA d
 │  (Vercel)   │ ◄───────── │  ┌─────────┬───────────────┐ │
 └─────────────┘   JSON     │  │ Plugins │ ZAP · Nuclei  │ │
                            │  │         │ wafw00f · Nikto│ │
-                           │  │         │ Nmap · JWT    │ │
+                           │  │         │ passive · JWT │ │
                            │  ├─────────┼───────────────┤ │
                            │  │ Couche  │ heuristique / │ │
                            │  │ IA      │ Groq · Gemini │ │
@@ -35,7 +35,7 @@ PFE — Orchestrateur de scanners de sécurité web open-source avec couche IA d
 | Rôle du cahier des charges | Outil réel intégré |
 |---|---|
 | KageSec (DAST principal) | **OWASP ZAP** — baseline / full scan via `ghcr.io/zaproxy/zaproxy:stable` |
-| ECLIPSE (recon + WAF) | **wafw00f** + **Nmap** + **Nikto** (audit SSL/TLS via testssl.sh optionnel) |
+| ECLIPSE (recon + WAF) | **passive** (headers/TLS/cookies/CORS) + **wafw00f** + **Nikto** (audit SSL/TLS intégré au plugin passif) |
 | CyberScan Pro (couverture + JWT) | **Nuclei** + **JWT analyzer** (PyJWT : alg=none, confusion HS/RS, expiration) |
 
 Un scanner absent de la machine est marqué `unavailable` dans le rapport — les autres continuent (résilience).

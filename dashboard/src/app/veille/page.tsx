@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { demoCves } from "@/lib/demo-data";
+import { getLiveCves, type CveItem } from "@/lib/live";
 
 type Sev = "ALL" | "CRITICAL" | "HIGH" | "MEDIUM";
 
@@ -16,18 +17,35 @@ const SEV_TONE: Record<string, string> = {
 export default function VeillePage() {
   const [sev, setSev] = useState<Sev>("ALL");
   const [withTemplate, setWithTemplate] = useState(false);
+  const [liveCves, setLiveCves] = useState<CveItem[] | null>(null);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getLiveCves(40).then((c) => {
+      if (alive) {
+        setLiveCves(c);
+        setLoaded(true);
+      }
+    });
+    return () => {
+      alive = false;
+    };
+  }, []);
+
+  const dataset = liveCves ?? demoCves;
 
   const shown = useMemo(
     () =>
-      demoCves.filter((c) => {
+      dataset.filter((c) => {
         if (sev !== "ALL" && c.severity !== sev) return false;
         if (withTemplate && !c.template_available) return false;
         return true;
       }),
-    [sev, withTemplate]
+    [dataset, sev, withTemplate]
   );
 
-  const withTpl = demoCves.filter((c) => c.template_available).length;
+  const withTpl = dataset.filter((c) => c.template_available).length;
 
   return (
     <div className="px-6 md:px-10 pt-8 pb-16 max-w-[1100px]">
@@ -40,13 +58,13 @@ export default function VeillePage() {
           <p className="mt-2 max-w-[72ch] text-[13px] text-muted leading-relaxed">
             Job quotidien : <span className="font-mono text-[11px]">python -m app.veille.fetch_nvd --days 1</span> interroge
             l'API NVD 2.0, stocke les CVE modifiées et coche celles couvertes par un template Nuclei local.
-            Planifiable en cron (06:00). Données ci-dessous : jeu de démonstration.
+            Planifiable en cron (06:00). {liveCves ? `Données LIVE — ${dataset.length} CVE réelles (NVD, fetch du jour).` : loaded ? "Backend injoignable ou base vide — jeu de démonstration affiché." : "Chargement…"}
           </p>
         </div>
         <div className="flex gap-6 text-right">
           <div>
-            <p className="font-mono text-[24px] leading-none">{demoCves.length}</p>
-            <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-faint">CVE (24h)</p>
+            <p className="font-mono text-[24px] leading-none">{dataset.length}</p>
+            <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-faint">CVE (flux)</p>
           </div>
           <div>
             <p className="font-mono text-[24px] leading-none text-accent">{withTpl}</p>

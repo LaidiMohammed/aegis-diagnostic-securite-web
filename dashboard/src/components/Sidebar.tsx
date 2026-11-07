@@ -13,6 +13,7 @@ const NAV = [
 
 export default function Sidebar() {
   const pathname = usePathname();
+  if (pathname === "/login") return null;
 
   return (
     <aside className="hidden md:flex w-[248px] shrink-0 flex-col border-r border-line bg-paper sticky top-0 h-screen">

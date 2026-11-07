@@ -11,7 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 from sqlmodel import Session, select
 
 from app.ai.synthesizer import synthesize
-from app.ai.validator import get_validator
+from app.ai.validator import Verdict, get_validator
 from app.audit import log_audit
 from app.config import get_settings
 from app.db import engine
@@ -20,11 +20,11 @@ from app.plugins.base import SEVERITIES, PluginResult, ScannerPlugin, normalize_
 from app.plugins.zap import ZapPlugin
 from app.plugins.nuclei import NucleiPlugin
 from app.plugins.wafw00f import Wafw00fPlugin
-from app.plugins.nmap import NmapPlugin
+from app.plugins.passive import PassivePlugin
 from app.plugins.nikto import NiktoPlugin
 from app.scope import ScopeError, validate_target
 
-_ALL_PLUGINS: list[ScannerPlugin] = [ZapPlugin(), NucleiPlugin(), Wafw00fPlugin(), NmapPlugin(), NiktoPlugin()]
+_ALL_PLUGINS: list[ScannerPlugin] = [PassivePlugin(), ZapPlugin(), NucleiPlugin(), Wafw00fPlugin(), NiktoPlugin()]
 
 
 def available_plugins() -> list[dict]:
@@ -120,7 +120,12 @@ def run_scan(scan_id: int) -> None:
                     continue
                 seen.add(key)
 
-                verdict = validator.validate(raw)
+                try:
+                    verdict = validator.validate(raw)
+                except Exception as exc:  # noqa: BLE001 — un échec de validation ne tue jamais le scan
+                    verdict = Verdict("incertain", 0.5,
+                                      f"Échec validateur ({exc}) — finding conservé, triage manuel requis.",
+                                      "error")
                 session.add(
                     Finding(
                         scan_id=scan_id,

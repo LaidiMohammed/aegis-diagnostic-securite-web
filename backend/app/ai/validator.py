@@ -65,6 +65,7 @@ class HeuristicValidator(BaseValidator):
     def validate(self, f: FindingInput) -> Verdict:
         evidence = f"{f.evidence_response}\n{f.evidence_request}".lower()
         title = f.title.lower()
+        source = getattr(f, "source", "") or ""
         has_proof = bool(f.evidence_response.strip()) or bool(f.cve)
 
         # SQLi : marqueurs d'erreur présents dans la réponse → vérité terrain
@@ -75,16 +76,15 @@ class HeuristicValidator(BaseValidator):
         if any(tag in evidence for tag in ("<script", "onerror=", "onload=", "javascript:")):
             return Verdict("confirme", 0.85, "Contenu script reflété dans la réponse — preuve concrète.", self.name)
 
-        # Headers de sécurité manquants : défaut objectif, pas un exploit
-        if any(k in title for k in ("header", "en-tête", "csp", "clickjacking", "hsts", "x-frame")):
-            if has_proof:
-                return Verdict("confirme", 0.8, "En-tête absents dans la preuve fournie — constat objectif.", self.name)
+        # Constats objectifs — la preuve montre directement le manque/exposition
+        objective_terms = ("manquant", "expos", "absent", "missing", "absent", "cookie",
+                           "cors", "bannière", "banner", "serveur", "server", "redirect")
+        if has_proof and any(k in title for k in objective_terms):
+            return Verdict("confirme", 0.8, "Constat objectif vérifiable dans la preuve fournie.", self.name)
 
         # JWT / recon nmap sur ports dangereux : preuve factuelle
-        if f.source == "jwt" and has_proof:
+        if source == "jwt" and has_proof:
             return Verdict("confirme", 0.8, "Analyse cryptographique du jeton — constat vérifiable localement.", self.name)
-        if f.source == "nmap":
-            return Verdict("confirme", 0.75, "Port ouvert constaté par Nmap — fait observable.", self.name)
 
         # Stack traces divulguées : information potentiellement exploitable
         if any(m in evidence for m in _STACKTRACE_MARKERS):

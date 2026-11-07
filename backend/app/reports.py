@@ -43,7 +43,7 @@ def build_report_dict(scan: Scan, findings: list[Finding]) -> dict:
         },
         "findings": [
             {
-                "source": f.source, "title": f.title, "severity": f.severity,
+                "id": f.id, "source": f.source, "title": f.title, "severity": f.severity,
                 "cve": f.cve, "verdict": f.verdict,
                 "verdict_confidence": f.verdict_confidence,
                 "rationale": f.rationale, "validator": f.validator,

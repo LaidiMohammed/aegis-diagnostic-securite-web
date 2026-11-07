@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Manrope, JetBrains_Mono } from "next/font/google";
+import { Suspense } from "react";
 import Sidebar from "@/components/Sidebar";
 import MobileNav from "@/components/MobileNav";
 import "./globals.css";
@@ -34,8 +35,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full antialiased">
         <div className="flex min-h-screen flex-col md:flex-row">
-          <MobileNav />
-          <Sidebar />
+          <Suspense fallback={null}>
+            <MobileNav />
+          </Suspense>
+          <Suspense fallback={null}>
+            <Sidebar />
+          </Suspense>
           <main className="flex-1 min-w-0">{children}</main>
         </div>
       </body>

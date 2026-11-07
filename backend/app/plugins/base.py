@@ -47,7 +47,26 @@ class PluginResult:
 
 
 def which(binary: str) -> str | None:
-    return shutil.which(binary)
+    """PATH + venv Scripts/bin + dossiers d'install courants Windows (nmap, etc.)."""
+    found = shutil.which(binary)
+    if found:
+        return found
+
+    import os
+    import sys
+    from pathlib import Path
+
+    scripts = Path(sys.executable).parent
+    candidates: list[Path] = [scripts / binary, scripts / f"{binary}.exe"]
+    for envvar in ("ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"):
+        root = os.environ.get(envvar)
+        if root:
+            base = Path(root)
+            candidates += [base / binary / f"{binary}.exe", base / "Nmap" / f"{binary}.exe"]
+    for candidate in candidates:
+        if candidate.exists():
+            return str(candidate)
+    return None
 
 
 def docker_available() -> bool:
