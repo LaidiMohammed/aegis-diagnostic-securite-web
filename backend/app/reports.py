@@ -142,7 +142,7 @@ def build_html(scan: Scan, findings: list[Finding]) -> str:
     <thead><tr><th>Sévérité</th><th>Verdict IA</th><th>Finding</th><th>Scanner</th><th>CVE</th></tr></thead>
     <tbody>{rows}</tbody>
   </table>
-  <footer>Généré par Projet B — Plateforme de diagnostic de sécurité web · {datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")} · Traçabilité : scan #{scan.id}</footer>
+  <footer>Généré par AEGIS — Plateforme de diagnostic de sécurité web · {datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")} · Traçabilité : scan #{scan.id}</footer>
 </body>
 </html>"""
 

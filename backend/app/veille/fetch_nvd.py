@@ -2,7 +2,7 @@
 
 Planification quotidienne :
   Windows : Planificateur de tâches → python -m app.veille.fetch_nvd --days 1
-  Linux   : crontab → 0 6 * * * cd /opt/projet-b/backend && python -m app.veille.fetch_nvd --days 1
+  Linux   : crontab → 0 6 * * * cd /opt/aegis/backend && python -m app.veille.fetch_nvd --days 1
 """
 from __future__ import annotations
 

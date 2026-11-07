@@ -30,7 +30,7 @@ export default function Home() {
         Chaque finding mérite une preuve<span className="text-accent">.</span>
       </h1>
       <p className="mt-6 max-w-[62ch] text-[16px] leading-relaxed text-muted">
-        PROJET B orchestre <strong className="text-ink">OWASP ZAP</strong>, <strong className="text-ink">Nuclei</strong>,{" "}
+        AEGIS orchestre <strong className="text-ink">OWASP ZAP</strong>, <strong className="text-ink">Nuclei</strong>,{" "}
         <strong className="text-ink">wafw00f</strong> et <strong className="text-ink">Nmap</strong> en parallèle, déduplique,
         puis une couche IA annote chaque signe : <span className="font-mono text-[13px]">CONFIRMÉ</span> /{" "}
         <span className="font-mono text-[13px]">INCERTAIN</span> /{" "}
@@ -53,15 +53,18 @@ export default function Home() {
         </Link>
       </div>
 
-      {/* Bandeau de preuves — l'élément signature */}
-      <div className="evidence mt-8 text-[11.5px]">
-        <span className="text-faint">$</span> POST /api/scan {"{target:http://localhost:3000, ref:AUTH-JS-2026-001}"} →{" "}
-        <span className="hl">202 Accepted</span>
-        {"\n"}
-        zap <span className="hl">ok</span> 8m12s · nuclei <span className="hl">ok</span> 1m41s · wafw00f ok · nmap ok · nikto ok
-        {"\n"}
-        IA <span className="hl">18/18</span> findings annotés →{" "}
-        <span className="hl">8 confirmés · 8 incertains · 2 faux positifs</span>
+      {/* Panneau console sur œuvre réseau — signature visuelle */}
+      <div className="ops-backdrop mt-8 rounded-sm border border-line-strong px-5 py-5 md:px-7 md:py-6">
+        <p className="font-mono text-[9px] uppercase tracking-[0.24em] text-paper/45">Console — scan #42</p>
+        <pre className="evidence evidence--bare mt-3 text-paper/90 text-[11.5px]">
+          <span className="text-faint">$</span> POST /api/scan {"{target:http://localhost:3000, ref:AUTH-JS-2026-001}"} →{" "}
+          <span className="hl">202 Accepted</span>
+          {"\n"}
+          zap <span className="hl">ok</span> 8m12s · nuclei <span className="hl">ok</span> 1m41s · wafw00f ok · nmap ok · nikto ok
+          {"\n"}
+          IA <span className="hl">18/18</span> findings annotés →{" "}
+          <span className="hl">8 confirmés · 8 incertains · 2 faux positifs</span>
+        </pre>
       </div>
 
       {/* Corps : contenu principal + rail dernier scan */}

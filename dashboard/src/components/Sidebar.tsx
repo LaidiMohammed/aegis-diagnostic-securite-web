@@ -23,7 +23,7 @@ export default function Sidebar() {
             PFE 2026 · Diagnostic web
           </p>
           <p className="font-display text-[34px] leading-[0.95] font-black tracking-tight text-ink group-hover:text-accent-deep transition-colors">
-            PROJET<br />B<span className="text-accent">.</span>
+            AEGIS<span className="text-accent">.</span>
           </p>
           <p className="mt-2 text-[12px] leading-snug text-muted max-w-[26ch]">
             Orchestrateur de scanners open-source avec validation IA et veille NVD continue.

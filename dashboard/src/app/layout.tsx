@@ -21,7 +21,7 @@ const jetbrains = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Projet B — Diagnostic de sécurité web à apprentissage continu",
+  title: "AEGIS — Diagnostic de sécurité web à apprentissage continu",
   description:
     "Orchestrateur de scanners open-source (ZAP, Nuclei, wafw00f, Nmap), validation des findings par IA et veille CVE NVD quotidienne. PFE 2026.",
 };

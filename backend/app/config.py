@@ -14,7 +14,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=_BACKEND_DIR / ".env", env_file_encoding="utf-8", extra="ignore")
 
     # Stockage — SQLite en dev ; Postgres (Supabase) via DATABASE_URL en soutenance
-    database_url: str = f"sqlite:///{_BACKEND_DIR / 'projetb.db'}"
+    database_url: str = f"sqlite:///{_BACKEND_DIR / 'aegis.db'}"
 
     # Périmètre légal — liste des cibles autorisées
     scope_file: Path = _REPO_ROOT / "scope.txt"

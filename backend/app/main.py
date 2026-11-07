@@ -20,7 +20,7 @@ from app.ai.synthesizer import template_summary
 from app.veille.nvd import fetch_recent_cves
 
 settings = get_settings()
-app = FastAPI(title="Projet B — Diagnostic de sécurité web", version="0.1.0")
+app = FastAPI(title="AEGIS — Diagnostic de sécurité web", version="0.1.0")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.cors_origin_list,

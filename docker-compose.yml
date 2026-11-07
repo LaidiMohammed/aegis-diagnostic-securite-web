@@ -3,7 +3,7 @@
 services:
   juice-shop:
     image: bkimminich/juice-shop:latest
-    container_name: projet-b-juice-shop
+    container_name: aegis-juice-shop
     ports:
       - "3000:3000"
     restart: unless-stopped

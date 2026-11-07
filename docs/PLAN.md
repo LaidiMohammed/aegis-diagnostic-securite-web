@@ -1,4 +1,4 @@
-# PLAN — PROJET B : Plateforme de Diagnostic de Sécurité Web
+# PLAN — AEGIS : Plateforme de Diagnostic de Sécurité Web
 
 ## Corrections par rapport au cahier des charges initial
 

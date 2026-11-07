@@ -1,4 +1,4 @@
-# PROJET B — Plateforme de Diagnostic de Sécurité Web à Apprentissage Continu
+# AEGIS — Plateforme de Diagnostic de Sécurité Web à Apprentissage Continu
 
 PFE — Orchestrateur de scanners de sécurité web open-source avec couche IA de validation des findings et module de veille CVE (NVD).
 

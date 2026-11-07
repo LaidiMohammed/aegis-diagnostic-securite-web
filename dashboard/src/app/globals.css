@@ -28,6 +28,35 @@
   color-scheme: light;
 }
 
+/* Trame papier discrète — renforce le côté « dossier technique » sans nuire à la lisibilité */
+body {
+  background-image: radial-gradient(rgba(28, 27, 26, 0.055) 1px, transparent 1.15px);
+  background-size: 22px 22px;
+}
+
+/* Panneau « encre » avec œuvre vectorielle réseau — moment unique de la Vue d'ensemble */
+.ops-backdrop {
+  background-color: #12110f;
+  background-image:
+    linear-gradient(
+      100deg,
+      rgba(18, 17, 15, 0.94) 0%,
+      rgba(18, 17, 15, 0.78) 38%,
+      rgba(18, 17, 15, 0.28) 75%,
+      rgba(18, 17, 15, 0.08) 100%
+    ),
+    url("/images/ops-mesh.svg");
+  background-size: cover;
+  background-position: center 35%;
+}
+
+.evidence--bare {
+  background: transparent;
+  padding: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
 body {
   background: var(--color-paper);
   color: var(--color-ink);

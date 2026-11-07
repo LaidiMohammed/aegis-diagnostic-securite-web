@@ -17,7 +17,7 @@ export default function MobileNav() {
     <div className="md:hidden sticky top-0 z-40 bg-paper/95 backdrop-blur border-b border-line">
       <div className="flex items-baseline justify-between px-4 pt-3 pb-1">
         <Link href="/" className="font-display text-[22px] font-black tracking-tight">
-          PROJET B<span className="text-accent">.</span>
+          AEGIS<span className="text-accent">.</span>
         </Link>
         <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-faint">PFE 2026</span>
       </div>
