@@ -64,6 +64,15 @@ Lecture : sur cette cible, l'heuristique confirme correctement les constats obje
 
 **Comment reproduire** : `POST /api/finding/manual` puis lancer un scan passif sur Juice Shop. Le validateur Groq auto-s'active dès que `.env` contient `GROQ_API_KEY`.
 
+**Matrice de performance live (2 scans sur Juice Shop, plugins passif+Nuclei+ZAP)**
+
+| Validateur | Scan | Confirmés | Incertains | Faux positifs | Note |
+|---|---|---|---|---|---|
+| Heuristique | #12 | 7 | 4 | 0 | 89/100 **B** |
+| Groq GPT-OSS 120B | #13 | 5 | 4 | **2** | 87/100 **B** |
+
+Groq identifie correctement les 2 faux positifs informationnels (`Modern Web Application`, `Permissions-Policy manquant`) que l'heuristique avait classés "confirmés". L'heuristique confirme plus agressivement (recall 70%) au prix de 1 FP informationnel ; Groq est plus prudent (100% précision) avec recall plus faible.
+
 ## Note de sécurité (Scan #10, post-SQLi)
 
 - 1 critique (SQLi login bypass) × −25 = −25
