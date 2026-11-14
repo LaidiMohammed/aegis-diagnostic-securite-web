@@ -119,7 +119,7 @@ def run_scan(scan_id: int) -> None:
                 if key in seen:
                     continue
                 seen.add(key)
-
+                raw.source = result.name
                 try:
                     verdict = validator.validate(raw)
                 except Exception as exc:  # noqa: BLE001 — un échec de validation ne tue jamais le scan

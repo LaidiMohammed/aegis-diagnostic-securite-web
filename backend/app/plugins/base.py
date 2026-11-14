@@ -30,6 +30,7 @@ def normalize_severity(raw: str | None) -> str:
 class FindingRaw:
     title: str
     severity: str = "info"
+    source: str = ""
     evidence_request: str = ""
     evidence_response: str = ""
     evidence_url: str = ""

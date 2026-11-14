@@ -10,6 +10,8 @@ Le validateur ne supprime jamais un finding : il l'annote. Le rapport conserve t
 from __future__ import annotations
 
 import json
+import os
+import sys
 import re
 from dataclasses import dataclass
 from typing import Protocol
@@ -147,8 +149,9 @@ class GroqValidator(BaseValidator):
             if data:
                 return Verdict(data["verdict"], float(data.get("confidence", 0.5)),
                                str(data.get("rationale", ""))[:2000], self.name)
-        except Exception:  # noqa: BLE001 — tout échec retombe sur l'heuristique
-            pass
+        except Exception as exc:  # noqa: BLE001
+            if os.environ.get("AEGIS_DEBUG"):
+                print(f"[GroqValidator] {type(exc).__name__}: {exc}", file=sys.stderr, flush=True)
         fallback = HeuristicValidator().validate(f)
         return Verdict(fallback.verdict, fallback.confidence,
                        f"[groq indisponible, heuristique] {fallback.rationale}", fallback.validator)
