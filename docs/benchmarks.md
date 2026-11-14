@@ -35,6 +35,35 @@
 
 Lecture : sur cette cible, l'heuristique confirme correctement les constats objectifs, laisse 4 cas au triage manuel, 1 faux positif remonterait en revue mais sans nuire au scan complet.
 
+## Validateur 2 — Groq (GPT-OSS 120B — API live, temperature 0)
+
+| # | Verdict Groq | Ground truth | Correct? |
+|---|---|---|---|
+| 26 | incertain | TP | ✗ (manquée) |
+| 27 | incertain | TP | ✗ (manquée) |
+| 28 | confirme | TP | ✓ |
+| 29 | confirme | TP | ✓ |
+| 30 | confirme | TP | ✓ |
+| 31 | incertain | TP | ✗ (manquée) |
+| 32 | confirme | TP | ✓ |
+| 33 | confirme | TP | ✓ |
+| 34 | incertain | TP | ✗ (manquée) |
+| 35 | **faux_positif** | **FP** | ✓ (trouvée) |
+| 36 | **faux_positif** | **FP** | ✓ (trouvée) |
+| 37 | confirme | TP | ✓ |
+
+| Métrique | Heuristique | Groq |
+|---|---|---|
+| Precision | 87,5% | **100%** |
+| Recall | 70% | 60% |
+| F1 | 0.78 | 0.75 |
+| FPR | 0% | **0%** |
+| Charge triage | 12 → 4 | 12 → 4 |
+
+**Lecture** : Groq (zéro TC-MP) rejette correctement les 2 FP informationnels, mais manque 4 TP (`incertain`) — trop prudent sémantiquement. L'heuristique est plus agressive sur les constats objectifs. Les deux sont complémentaires : Groq filtre le bruit informationnel ; l'heuristique garde les constats objectifs.
+
+**Comment reproduire** : `POST /api/finding/manual` puis lancer un scan passif sur Juice Shop. Le validateur Groq auto-s'active dès que `.env` contient `GROQ_API_KEY`.
+
 ## Note de sécurité (Scan #10, post-SQLi)
 
 - 1 critique (SQLi login bypass) × −25 = −25
