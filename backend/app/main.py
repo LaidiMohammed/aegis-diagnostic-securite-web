@@ -199,6 +199,45 @@ def jwt_analyze(req: JWTRequest, session: Session = Depends(get_session)) -> dic
     return result
 
 
+class ManualFindingRequest(BaseModel):
+    scan_id: int
+    title: str = Field(min_length=4, max_length=500)
+    severity: str = Field(pattern="^(critical|high|medium|low|info)$")
+    verdict: str = Field(default="confirme", pattern="^(confirme|incertain|faux_positif)$")
+    evidence_request: str = Field(default="", max_length=4000)
+    evidence_response: str = Field(default="", max_length=4000)
+    evidence_url: str = Field(default="", max_length=1000)
+    rationale: str = Field(default="", max_length=2000)
+    actor: str = Field(default="manuel", max_length=120)
+
+
+@app.post("/api/finding/manual", status_code=201)
+def add_manual_finding(req: ManualFindingRequest, session: Session = Depends(get_session)) -> dict:
+    scan = session.get(Scan, req.scan_id)
+    if scan is None:
+        raise HTTPException(status_code=404, detail=f"Scan #{req.scan_id} introuvable.")
+    finding = Finding(
+        scan_id=req.scan_id,
+        source="manuel",
+        title=req.title,
+        severity=req.severity,
+        evidence_request=req.evidence_request,
+        evidence_response=req.evidence_response,
+        evidence_url=req.evidence_url,
+        dedup_key=f"manual:{req.scan_id}:{req.title.lower()[:64]}",
+        verdict=req.verdict,
+        verdict_confidence=0.95 if req.verdict == "confirme" else 0.5,
+        rationale=req.rationale,
+        validator="manuel",
+    )
+    session.add(finding)
+    log_audit(session, actor=req.actor, action="finding_manual", target=scan.target,
+              authorization_ref=scan.authorization_ref, details=f"manual {req.title}")
+    session.commit()
+    session.refresh(finding)
+    return {"finding_id": finding.id, "scan_id": req.scan_id}
+
+
 @app.get("/api/audit")
 def audit_trail(limit: int = Query(50, le=500), session: Session = Depends(get_session)) -> dict:
     entries = list(session.exec(select(AuditLog).order_by(desc(AuditLog.ts)).limit(limit)))
