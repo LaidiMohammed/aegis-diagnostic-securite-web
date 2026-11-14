@@ -11,6 +11,13 @@ const DEFAULT_SCOPE = [
   "host.docker.internal",
   "juice-shop",
   "bendella-school.vercel.app",
+  // GitHub Pages — 13 sites personnels (LaidiMohammed)
+  "laidimohammed.github.io",
+  // Vercel — compte LaidiMohammed (vérifiés 200 OK)
+  "atlas-iota-lovat-83.vercel.app",
+  "suparalph.vercel.app",
+  "academic-communication-platform.vercel.app",
+  "ulys-immo-demo.vercel.app",
 ];
 const PLUGINS = [
   { id: "passive", label: "Passif", hint: "lecture seule · trace minimale (défaut)" },
