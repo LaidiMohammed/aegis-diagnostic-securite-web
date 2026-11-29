@@ -63,6 +63,6 @@ for i, (x, y) in enumerate(pts):
 
 lines.append('</svg>')
 
-with open(r"C:\Users\pc\Documents\COM\si project\projetsi2\dashboard\public\images\ops-mesh.svg", "w", encoding="utf-8") as fh:
+with open(r"C:\Users\pc\Documents\COM\si project\aegis\dashboard\public\images\ops-mesh.svg", "w", encoding="utf-8") as fh:
     fh.write("\n".join(lines))
 print("ops-mesh.svg écrit —", len(pts), "nœuds,", len(edges), "arêtes")

@@ -38,7 +38,7 @@ Laidi Mohamed (étudiant / opérateur) : ____________________
 
 | Preuve | Fichier/Dépôt |
 |---|---|
-| `scope.txt` avec cibles exactes | `projetsi2/scope.txt` |
+| `scope.txt` avec cibles exactes | `aegis/scope.txt` |
 | Audit log des scans | `/api/audit` (backend, base SQLite) |
 | Rapport unifié | `/api/scan/{id}/report` (JSON/MD/HTML/PDF) |
 | Code source | Git privé `aegis-diagnostic-securite-web` |
